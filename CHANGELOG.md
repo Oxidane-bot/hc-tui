@@ -6,42 +6,11 @@ All notable changes to hc-tui are documented here. The format follows
 
 ## Unreleased
 
-## 0.1.51 — 2026-12-21
-
 ### Added
 
-- hc-tui only: Quick Preview now supports `.html` / `.htm` files (including `sandbox:/...` report links) across local and remote machines with zero configuration:
-  - Built-in three-mode preview: **Gallery** (default when embedded `data:image/*` figures in DOM `<img>` tags or inline `<script>` data, or local relative images, are present — displaying each figure's section heading, context note, and `<figcaption>`/`alt` caption above centered Kitty graphics or 24-bit half-block rendering with slide navigation), **Reader** (`t`/`Tab`, extracted headings/paragraphs/lists/tables with soft-wrap and `/` search), and **Source** (`s`, raw HTML with long inline `data:*;base64,...` blobs collapsed for readability, line numbers, and `e` `$EDITOR` jump).
-  - Zero-config host browser launch (`o`): honors a compatible `[ui] file_link_opener` when configured and otherwise opens local files directly or materializes remote HTML into a private `0600` temporary file (cleaned up automatically on exit) for `xdg-open` / `open`.
-
-## 0.1.50 — 2026-12-21
-
-### Added
-
-- Default direct bindings `Alt+PageUp` and `Alt+PageDown` switch to the previous and next workspace (`keys.previous_workspace` / `keys.next_workspace`), and keybinding parsing now recognizes `pageup`/`pgup`, `pagedown`/`pgdn`, `home`, `end`, `insert`, and `delete`.
-- Full support for upstream `herdr-core` ordered `size_control` (`SIZE_CONTROL` kind-7 core-to-viewer notices, `FACTS.size` passive preferred-grid updates without claiming control, in-place resize without replacement paint, authoritative `leads` tracking including same-size handoffs, and suppression of locally generated mode 2048 `CSI 48;...t` replies), while staying fully backward-compatible with older official cores and preserving fork `quiet_human_release` (kind 7 viewer-to-core).
-- Support for newer upstream `herdr-core` `MachineView` fields (`network`, `shadows_network`, `admin`, `key`, `inbound`, `outbound`, `expires_at`, `keeps_running_after_logout`, `logout_linger_user`), peer-to-peer network states (`blocked`, `inbound_only`, `needs_update`), `--hidden` (`temporary: true`) machine hiding from sidebars and pickers unless focused, and `status_ms` forwarding for rootless `blocked` child status records.
-
-### Fixed
-
-- Down peer-to-peer `network` machines now trigger `machine.connect` instead of opening an SSH `hc machine login` popup, and machines in `blocked`, `inbound_only`, or `needs_update` states no longer offer SSH login or connect actions on Enter or in the machine context menu.
-
-## 0.1.49 — 2026-12-21
-
-### Added
-
-- hc-tui only: text files opened in the `Ctrl+Click` Quick Preview modal now soft-wrap automatically to the modal width (handling CJK wide glyphs, tabs, wrapped target-line highlights, search matches across wrap boundaries, and responsive resizing), with `w` toggling between wrapped and horizontal-pan mode while keeping the top visible line anchored.
-
-### Changed
-
-- Improved out-of-the-box zero-config defaults (explicit `config.toml` overrides remain honored):
-  - `[terminal] kitty_graphics` now auto-enables when unset on terminals that pass the startup kitty graphics probe, silently degrading to text on unsupported hosts (explicit `= true` still notifies once on unsupported hosts; explicit `= false` disables images).
-  - `[ui] pinned_agents`, `fold_worker_helpers`, `agent_panel_space_headers`, and `agent_row_status_message` now default to `true`.
-- Multi-client sessions now work out of the box with zero configuration: each client restores the last shared focus once at startup and then keeps its own independent focus (while continuing to share workspaces, tabs, splits, and zoom structure), and tracks per-terminal PTY size ownership automatically so viewing, switching tabs, focusing windows, or resizing around another client's terminal stays passive (`resumed: true` with warm VT reuse and deferred `FOCUS(true)`) until you type or click to take control, while locally created or claimed terminals still resize seamlessly.
-
-### Fixed
-
-- Remotely induced shared splits, ratios, zooms, and close fallbacks no longer steal PTY size ownership or trigger cold reload churn: passive active panes and size leases attach with `resumed: true` while preserving warm VT reuse (`history: 0`), and existing live active panes and size leases update their local allocations passively until local ownership or human input claims size.
+- `ui.select_reporting_panes` optionally makes plain left-drag select and copy text locally inside
+  tiled panes whose child reports mouse events. The default remains unchanged, while exact
+  `Shift+left-drag` keeps the existing local-selection bypass.
 
 ## 0.1.48 — 2026-12-21
 

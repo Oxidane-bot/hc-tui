@@ -144,8 +144,12 @@ fn backlog(app: &App) -> usize {
 }
 
 #[tokio::test]
-async fn shift_left_bypasses_reporting_and_unshifted_forwards() {
-    let (mut app, _) = routing_app(&["t1"], b"\x1b[?1000;1006h", "alice@host-a");
+async fn plain_and_shift_left_bypass_reporting_for_local_selection() {
+    let (mut app, _) = routing_app_with(
+        &["t1"],
+        &|| mouse_vt(b"\x1b[?1000;1006h", "alice@host-a"),
+        |shell| shell.select_reporting_panes = true,
+    );
     let r = hit(&app, "t1").inner_rect;
     assert!(
         !app.route_pane_mouse(ev(L_DOWN, r.x + 1, r.y, Mods::SHIFT))
@@ -154,6 +158,18 @@ async fn shift_left_bypasses_reporting_and_unshifted_forwards() {
     assert_eq!(backlog(&app), 0);
     assert!(app.pane_mouse_gesture.is_none());
 
+    assert!(
+        !app.route_pane_mouse(ev(L_DOWN, r.x + 1, r.y, Mods::NONE))
+            .is_handled()
+    );
+    assert_eq!(backlog(&app), 0);
+    assert!(app.pane_mouse_gesture.is_none());
+}
+
+#[tokio::test]
+async fn plain_left_still_forwards_by_default() {
+    let (mut app, _) = routing_app(&["t1"], b"\x1b[?1000;1006h", "alice@host-a");
+    let r = hit(&app, "t1").inner_rect;
     assert!(
         app.route_pane_mouse(ev(L_DOWN, r.x + 1, r.y, Mods::NONE))
             .is_handled()

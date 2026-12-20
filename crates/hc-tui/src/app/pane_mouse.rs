@@ -218,10 +218,14 @@ impl App {
         }
         match mouse.kind {
             // `Down(Right)` never reaches here — handled above.
-            // Exact `Mods::SHIFT` + left-press is the local-selection escape
-            // hatch in tiled panes; preserve `Ctrl+Shift`/`Alt+Shift` app
-            // shortcuts and other buttons for the reporting child.
-            MouseEventKind::Down(button) if reporting && !is_local_selection_press(mouse) => {
+            // Shift+left is always the local-selection escape hatch. Plain
+            // left selection is opt-in so existing child mouse applications
+            // keep their current behavior by default.
+            MouseEventKind::Down(button)
+                if reporting
+                    && !(self.shell.select_reporting_panes && is_local_selection_press(mouse))
+                    && !is_shift_selection_press(mouse) =>
+            {
                 let changed = self.send_pane_mouse(&hit, mouse);
                 self.pane_mouse_gesture = Some(Gesture {
                     hit,
@@ -382,6 +386,10 @@ pub(super) fn is_link_activation_press(mouse: MouseInput) -> bool {
 }
 
 fn is_local_selection_press(mouse: MouseInput) -> bool {
+    mouse.kind == MouseEventKind::Down(MouseButton::Left) && mouse.mods.is_empty()
+}
+
+fn is_shift_selection_press(mouse: MouseInput) -> bool {
     mouse.kind == MouseEventKind::Down(MouseButton::Left) && mouse.mods == Mods::SHIFT
 }
 
