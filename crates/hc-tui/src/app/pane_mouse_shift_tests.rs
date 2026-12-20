@@ -159,10 +159,13 @@ async fn plain_and_shift_left_bypass_reporting_for_local_selection() {
     assert!(app.pane_mouse_gesture.is_none());
 
     assert!(
-        !app.route_pane_mouse(ev(L_DOWN, r.x + 1, r.y, Mods::NONE))
+        app.route_pane_mouse(ev(L_DOWN, r.x + 1, r.y, Mods::NONE))
             .is_handled()
     );
     assert_eq!(backlog(&app), 0);
+    assert!(app.pane_mouse_gesture.is_some());
+    app.route_pane_mouse(ev(L_UP, r.x + 1, r.y, Mods::NONE));
+    assert_eq!(backlog(&app), 2);
     assert!(app.pane_mouse_gesture.is_none());
 }
 

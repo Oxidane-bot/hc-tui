@@ -31,6 +31,7 @@ pub(super) struct Gesture {
     stripped: Mods,
     last: MouseInput,
     pixels: Option<crate::mouse_geometry::HostPixels>,
+    deferred_local_selection: bool,
 }
 
 impl App {
@@ -99,6 +100,20 @@ impl App {
                     .find(|hit| hit.pane_id == gesture.hit.pane_id)
                     .cloned()
                     .unwrap_or_else(|| gesture.hit.clone());
+                if gesture.deferred_local_selection {
+                    if matches!(mouse.kind, MouseEventKind::Drag(MouseButton::Left)) {
+                        self.press_pane_selection(&hit, &gesture.last, None);
+                        self.update_selection_drag(&hit, mouse.col, mouse.row);
+                        return MouseOutcome::Changed;
+                    }
+                    if matches!(mouse.kind, MouseEventKind::Up(MouseButton::Left)) {
+                        if gesture.generation == self.pane.generation() {
+                            self.send_pane_mouse(&hit, gesture.last);
+                            self.send_pane_mouse(&hit, mouse);
+                        }
+                        return MouseOutcome::Forwarded;
+                    }
+                }
                 let mut changed = false;
                 if gesture.generation == self.pane.generation() {
                     let mut event = mouse;
@@ -173,6 +188,7 @@ impl App {
                 stripped,
                 last: mouse,
                 pixels: self.host_mouse_pixels,
+                deferred_local_selection: false,
             });
             return if focus_changed || changed {
                 MouseOutcome::Changed
@@ -234,8 +250,29 @@ impl App {
                     stripped: Mods::NONE,
                     last: mouse,
                     pixels: self.host_mouse_pixels,
+                    deferred_local_selection: false,
                 });
                 if focus_changed || changed {
+                    MouseOutcome::Changed
+                } else {
+                    MouseOutcome::Forwarded
+                }
+            }
+            MouseEventKind::Down(MouseButton::Left)
+                if reporting
+                    && self.shell.select_reporting_panes
+                    && is_local_selection_press(mouse) =>
+            {
+                self.pane_mouse_gesture = Some(Gesture {
+                    hit,
+                    generation: self.pane.generation(),
+                    button: MouseButton::Left,
+                    stripped: Mods::NONE,
+                    last: mouse,
+                    pixels: self.host_mouse_pixels,
+                    deferred_local_selection: true,
+                });
+                if focus_changed {
                     MouseOutcome::Changed
                 } else {
                     MouseOutcome::Forwarded
@@ -364,6 +401,15 @@ impl App {
         if let Some(gesture) = self.pane_mouse_gesture.take()
             && gesture.generation == self.pane.generation()
         {
+            if gesture.deferred_local_selection {
+                self.host_mouse_pixels = gesture.pixels;
+                self.send_pane_mouse(&gesture.hit, gesture.last);
+                let mut mouse = gesture.last;
+                mouse.kind = MouseEventKind::Up(gesture.button);
+                self.send_pane_mouse(&gesture.hit, mouse);
+                self.host_mouse_pixels = None;
+                return;
+            }
             let mut mouse = gesture.last;
             mouse.kind = MouseEventKind::Up(gesture.button);
             mouse.mods = mouse.mods.difference(gesture.stripped);
