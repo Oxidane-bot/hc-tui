@@ -193,7 +193,10 @@ async fn opt_in_plain_drag_selects_and_copies_without_child_packets() {
     app.on_mouse(ev(L_DRAG, r.x + 4, r.y, Mods::NONE));
     app.on_mouse(ev(L_UP, r.x + 4, r.y, Mods::NONE));
     assert_eq!(backlog(&app), 0);
-    assert!(String::from_utf8_lossy(&host_out.lock().unwrap()).contains("\x1b]52;c;"));
+    assert_eq!(
+        *host_out.lock().unwrap(),
+        crate::selection::osc52_sequence(b"hello").as_bytes()
+    );
 }
 
 #[tokio::test]
@@ -436,4 +439,22 @@ async fn cell_1006_and_pixel_1016_shift_bypass_send_zero_packets() {
         app.on_host_mouse(m_ev);
     }
     assert_eq!(app.pane.input_backlog().0, 3);
+}
+
+#[tokio::test]
+async fn pending_plain_press_suppresses_hover_until_release() {
+    let (mut app, _) = routing_app_with(
+        &["t1"],
+        &|| mouse_vt(b"\x1b[?1003;1006h", "hello"),
+        |shell| shell.select_reporting_panes = true,
+    );
+    let r = hit(&app, "t1").inner_rect;
+    let hover = ev(MouseEventKind::Moved, r.x + 2, r.y, Mods::NONE);
+    app.on_mouse(ev(L_DOWN, r.x, r.y, Mods::NONE));
+    app.on_mouse(hover);
+    assert_eq!(backlog(&app), 0);
+    app.on_mouse(ev(L_UP, r.x, r.y, Mods::NONE));
+    assert_eq!(backlog(&app), 2);
+    app.on_mouse(hover);
+    assert_eq!(backlog(&app), 3);
 }

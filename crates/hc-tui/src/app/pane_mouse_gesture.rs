@@ -29,6 +29,11 @@ impl App {
 
     pub(super) fn route_pane_mouse(&mut self, mouse: MouseInput) -> MouseOutcome {
         if let Some(mut gesture) = self.pane_mouse_gesture.take() {
+            // Keep hover out of the child until the press becomes a click or a selection.
+            if gesture.deferred_local_selection && mouse.kind == MouseEventKind::Moved {
+                self.pane_mouse_gesture = Some(gesture);
+                return MouseOutcome::Forwarded;
+            }
             let matches = matches!(mouse.kind,
                 MouseEventKind::Drag(button) | MouseEventKind::Up(button) if button == gesture.button);
             if matches {
