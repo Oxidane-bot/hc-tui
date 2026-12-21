@@ -8,9 +8,9 @@ All notable changes to hc-tui are documented here. The format follows
 
 ### Added
 
-- `ui.select_reporting_panes` optionally makes plain left-drag select and copy text locally inside
-  tiled panes whose child reports mouse events. The default remains unchanged, while exact
-  `Shift+left-drag` keeps the existing local-selection bypass.
+- The pane context menu can enable client-local plain left-drag selection inside tiled panes whose
+  child reports mouse events. The default remains unchanged, while exact `Shift+left-drag` keeps
+  the existing local-selection bypass.
 
 ## 0.1.48 — 2026-12-21
 

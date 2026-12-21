@@ -38,9 +38,6 @@ pub struct UiConfig {
     pub toast: ToastConfig,
     /// Copy text selected with the mouse. Default: true.
     pub copy_on_select: bool,
-    /// Start local text selection on plain left-drag inside panes that report
-    /// mouse events. Default: false, preserving application mouse input.
-    pub select_reporting_panes: bool,
     /// Host cursor policy. Default: auto.
     pub host_cursor: HostCursorModeConfig,
     /// Modifier that lets right-click gestures pass through to pane apps.
@@ -138,7 +135,6 @@ impl Default for UiConfig {
             sound: SoundConfig::default(),
             toast: ToastConfig::default(),
             copy_on_select: true,
-            select_reporting_panes: false,
             host_cursor: HostCursorModeConfig::Auto,
             right_click_passthrough_modifier: RightClickPassthroughModifierConfig::default(),
             redraw_on_focus_gained: true,
